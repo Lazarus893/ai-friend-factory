@@ -1,0 +1,14 @@
+{
+  "stages_done": [
+    "identity",
+    "persona",
+    "relationship",
+    "dynamics-text",
+    "capability",
+    "knowledge",
+    "tools",
+    "eval"
+  ],
+  "pending_stage": null,
+  "pending_task": null
+}

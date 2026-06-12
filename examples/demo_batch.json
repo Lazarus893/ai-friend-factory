@@ -1,0 +1,15 @@
+{
+  "version": "1",
+  "global_creator": "工程演示",
+  "friends": [
+    {
+      "id": "f-suruan",
+      "name": "苏阮",
+      "archetype": "温和好奇",
+      "relationship": {
+        "stage": "刚认识",
+        "intimacy": 18
+      }
+    }
+  ]
+}

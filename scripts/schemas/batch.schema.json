@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "batch.schema.json",
+  "title": "AI Friend Batch",
+  "type": "object",
+  "required": ["friends"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "default": "1" },
+    "defaults": {
+      "type": "object",
+      "description": "Partial<Friend>; merged into each friend before validation"
+    },
+    "archetype_mix": {
+      "type": "object",
+      "description": "{archetype: count} — alternative to listing friends explicitly",
+      "additionalProperties": { "type": "integer", "minimum": 0 }
+    },
+    "friends": {
+      "type": "array",
+      "items": { "$ref": "friend.schema.json" },
+      "minItems": 0
+    },
+    "global_creator": {
+      "type": "string",
+      "description": "if set, fills in friend.creator when missing"
+    },
+    "research": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "urls_per_domain": { "type": "integer", "default": 8 },
+        "tokens_per_domain": { "type": "integer", "default": 30000 }
+      }
+    },
+    "moments": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "weeks_to_generate": { "type": "integer", "default": 2 },
+        "modality_weights": {
+          "type": "object",
+          "properties": {
+            "text": { "type": "number", "default": 0.5 },
+            "image": { "type": "number", "default": 0.3 },
+            "video": { "type": "number", "default": 0.15 },
+            "share": { "type": "number", "default": 0.05 }
+          }
+        }
+      }
+    }
+  }
+}

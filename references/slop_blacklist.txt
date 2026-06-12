@@ -1,0 +1,26 @@
+# AI Slop Blacklist — substrings (case-insensitive) scanned by evaluator.py
+# One pattern per line. Lines starting with `#` are comments.
+最近在思考
+Reflect on
+在 X 和 Y 之间寻找平衡
+between balance and
+Just a small reminder
+Let's unpack this together
+作为 AI 助手
+作为AI助手
+作为一个 AI
+作为一个AI
+我可以为您
+希望对您有帮助
+如有任何疑问随时告诉我
+以下是
+首先，
+其次，
+最后，
+让我为您
+我将为您
+✨
+☕
+🌱
+💫
+🌟

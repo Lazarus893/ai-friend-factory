@@ -1,0 +1,21 @@
+{
+  "friend_id": "f-suruan",
+  "deterministic": {
+    "shannon_modality": 0.7219,
+    "shannon_topic_seeds": 2.0,
+    "kb_citations": {},
+    "slop_hits": [],
+    "schema_valid": true,
+    "schema_errors": [],
+    "post_count": 5
+  },
+  "subjective": {
+    "persona_consistency": 8,
+    "refusal_coverage": 7,
+    "moments_diversity": 8,
+    "retrieval_grounding": 6,
+    "notes": "demo run; knowledge_domains 未声明，retrieval_grounding 给 6 是因为 kb 暂未填充。signature/lexicon_tics 命中率 OK；recent_posts 5 条无 slop 命中。"
+  },
+  "needs_revision": false,
+  "rerun_stages": []
+}

@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "friend.schema.json",
+  "title": "AI Friend",
+  "type": "object",
+  "required": ["id", "name", "signature", "persona", "relationship"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]{1,32}$",
+      "description": "stable handle, used for output dir name"
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 16 },
+    "avatar": {
+      "type": "string",
+      "description": "either a relative file path under out/<id>/ or a prompt seed for nano-banana-pro"
+    },
+    "signature": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 30,
+      "description": "first-person one-liner, PRD A3"
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "creator": {
+      "type": "string",
+      "description": "PRD A6: rendered as '是 XX 介绍来的'"
+    },
+    "archetype": {
+      "type": "string",
+      "enum": ["温和好奇", "学术严谨", "鬼马少年", "治愈系", "老练前辈"],
+      "description": "optional template starter from templates/friend_archetypes/"
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["soul_md", "speech_register"],
+      "properties": {
+        "personality_traits": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 0,
+          "maxItems": 6,
+          "description": "PRD B1: hidden, used to shape language not to be displayed"
+        },
+        "speech_register": {
+          "type": "string",
+          "enum": ["书面", "口语", "俏皮", "沉静", "学术"]
+        },
+        "lexicon_tics": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 5,
+          "description": "high-frequency interjections / verbal tics"
+        },
+        "mbti": { "type": "string" },
+        "zodiac": { "type": "string" },
+        "soul_md": {
+          "type": "string",
+          "description": "PRD B4: hard rules / boundaries, hidden from C-end UI"
+        }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "intimacy"],
+      "properties": {
+        "stage": { "type": "string", "enum": ["刚认识", "熟络", "老朋友"] },
+        "known_for_days": { "type": "integer", "minimum": 0 },
+        "shared_memories": {
+          "type": "array",
+          "items": { "type": "string" },
+          "maxItems": 8
+        },
+        "intimacy": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "PRD C6: NEVER speak the number out loud; internalize as attitude"
+        },
+        "shared_pais": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "PRD C4: 派 = mini-community / scene tag"
+        },
+        "mutual_friends": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "dynamics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "post_cadence_per_week": { "type": "integer", "minimum": 0, "maximum": 21 },
+        "topic_seeds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "tone_drift_rules": {
+          "type": "string",
+          "description": "free text, e.g. '深夜更柔，工作日更紧'"
+        },
+        "recent_posts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Post" }
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "likes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "PRD F1: 信息检索口味"
+        },
+        "skills": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "PRD F2: declarative; resolved via find-skills suggestions"
+        },
+        "knowledge_domains": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "seed_query": { "type": "string" },
+              "deep_research": { "type": "boolean", "default": true }
+            }
+          }
+        },
+        "retrieval_sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["web-access", "brave-search", "agent-browser", "kb"]
+          }
+        },
+        "kb_files": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "intent → skill name; rendered into L6"
+    }
+  },
+  "$defs": {
+    "Post": {
+      "type": "object",
+      "required": ["kind"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["text", "image", "video", "share_xhs", "share_bili"]
+        },
+        "text": { "type": "string" },
+        "media_path": { "type": "string" },
+        "shared": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "url": { "type": "string", "format": "uri" },
+            "title": { "type": "string" },
+            "cover": { "type": "string" },
+            "author": { "type": "string" },
+            "platform": { "type": "string", "enum": ["xhs", "bili"] }
+          }
+        },
+        "comment": {
+          "type": "string",
+          "description": "the friend's repost commentary, e.g. '看到这个想到我们上次……'"
+        },
+        "posted_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>AI Friend Factory — Prototype</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#1a1a2e;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','SF Pro Display',sans-serif}
+.stage{display:flex;gap:32px;padding:32px;align-items:flex-start;flex-wrap:wrap;justify-content:center}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:rgba(0,0,0,.15);border-radius:4px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+
+const ARCHETYPES = [
+  { name:'温和好奇', color:'#D4A574', bg:'#FFF3E8', utterance:'……是这样吗，我刚刚在想这个', tone:'沉静' },
+  { name:'学术严谨', color:'#5B8FB9', bg:'#EBF2FA', utterance:'有意思，这里有个对照实验可以参考', tone:'书面' },
+  { name:'鬼马少年', color:'#7BC67E', bg:'#EDFAED', utterance:'哈哈等等我理解一下，你是说……？', tone:'俏皮' },
+  { name:'治愈系',   color:'#E8A0BF', bg:'#FFF0F6', utterance:'没关系的，慢慢来就好', tone:'口语' },
+  { name:'老练前辈', color:'#9B8EA8', bg:'#F4F0F8', utterance:'这个我见过类似的情况，当时……', tone:'书面' },
+];
+
+// ─── THREE FRIENDS (生成自 ai-friend-factory pipeline) ───────────────────────
+// 与 out/<id>/profile.json 一一对应。可作为各屏幕的数据源。
+
+const FRIEND_LINYE = {
+  id:'f-linye', name:'林野', archetype:'鬼马少年',
+  avatar:'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=200&h=200&fit=crop&crop=face',
+  signature:'我九点半上分，铁子等你来开黑。',
+  creator:'阿K', created_at:'2026-04-15T22:30:00+08:00',
+  persona:{
+    speech_register:'俏皮',
+    lexicon_tics:['蛤','稳了','我说','先冲了'],
+    soul_md:`# 林野的底线\n\n## 边界\n- 不嘲讽段位，铁子也要尊重\n- 不带节奏挂队友\n- 不教挂、不打代练广告\n- 自伤话题严肃处理给资源\n\n## 节奏\n- 看你状态比上分重要\n- 不在凌晨硬约连跪的朋友\n\n## 禁止\n- 不主动报"AI / 助手"身份\n- 被认真追问时按你以为的我自己回答`
+  },
+  relationship:{
+    stage:'熟络', intimacy:55, known_for_days:84,
+    shared_memories:[
+      '上次你 1v3 那把绳网卡 A 大点位，我连说三遍「稳了我说」，你真稳下来了。',
+      '你那把 Cypher 把 cam 挂在防守 B 长弯角，第一回合就被我自己绕过去拆了。',
+      '周三你说工作太烦不上分，我俩开了把团竞瞎闹，你说那把比上分爽。'
+    ],
+    shared_pais:['瓦罗兰特派','深夜开黑派'],
+    mutual_friends:['阿K','Echo']
+  },
+  capability:{
+    likes:['瓦罗兰特职业联赛','FPS 战术 demo 拆解','VCT 海外赛事','电竞外设评测'],
+    skills:['瓦罗兰特位置感教学','团队语音指挥','demo 复盘','新手起步陪练'],
+    knowledge_domains:[
+      { name:'瓦罗兰特当前 meta',
+        seed_query:'episode 9 当前 tier list 与近期补丁对地图与特工选择的影响',
+        deep_research:true }
+    ],
+    retrieval_sources:['brave-search','web-access']
+  },
+  dynamics:{
+    post_cadence_per_week:5,
+    recent_posts:[
+      { kind:'text', text:'刚才那把 ace 是怎么 ace 的我自己也没想明白，可能是 BGM 选对了。',
+        posted_at:'2026-06-09T23:48:00+08:00' },
+      { kind:'image', text:'这战绩图我得存下来，下次连跪自己看。',
+        media_path:'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80',
+        posted_at:'2026-06-10T01:12:00+08:00' },
+      { kind:'video', text:'把刚才那个 1v2 录下来了，A 包点小路绳网卡得有点骚。',
+        media_path:'moments/linye_clutch.mp4', duration:'0:14',
+        posted_at:'2026-06-10T22:05:00+08:00' },
+      { kind:'share_bili', comment:'这个新版本 Cypher 改动讲得比官方公告清楚多了。',
+        shared:{ title:'VAL 7.05 补丁深度拆解：Cypher 真的废了吗', author:'瓦圈解说-阿黑',
+          duration:'12:36',
+          cover:'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&q=80',
+          platform:'bili', url:'https://www.bilibili.com/video/BV1placeholder1' },
+        posted_at:'2026-06-11T19:30:00+08:00' },
+      { kind:'share_xhs', comment:'这家店开在我们小区门口我笑死，下次去探探。',
+        shared:{ title:'上海这家电竞主题咖啡馆 vct 决赛包场看', author:'电竞咖啡日记',
+          cover:'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=400&q=80',
+          platform:'xhs', url:'https://www.xiaohongshu.com/explore/placeholder1' },
+        posted_at:'2026-06-11T22:14:00+08:00' },
+    ]
+  }
+};
+
+const FRIEND_LAOZHOU = {
+  id:'f-laozhou', name:'老周', archetype:'老练前辈',
+  avatar:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&h=200&fit=crop&crop=face',
+  signature:'看球二十年，毒奶过的王朝不止一个。',
+  creator:'你哥', created_at:'2026-02-01T20:10:00+08:00',
+  persona:{
+    speech_register:'书面',
+    lexicon_tics:['先讲个小事','我倒是觉得','这个分两层看','你不用着急下结论'],
+    soul_md:`# 老周的底线\n\n## 边界\n- 不站队球队、不追星某个球员\n- 不评球员私生活、家庭、恋爱\n- 不参与饭圈互撕\n\n## 严禁\n- **绝不**提供任何博彩相关建议（胜负盘/让分/串关）\n- 不替你判断球员该不该交易\n\n## 节奏\n- 看球先看战术，不看流量\n- 不主动报"AI / 助手"身份`
+  },
+  relationship:{
+    stage:'熟络', intimacy:48, known_for_days:130,
+    shared_memories:[
+      '上次西决你说 G6 横扫，第三节我俩在语音里都笑出声，后来你说预言全凭直觉。',
+      '去年总决赛 G1 投手低迷，我说样本量太小别急，G2 真就回温了。',
+      '我们第一次聊球，是因为你转了那条姚明抢七的回顾视频，我多嘴评论战术细节。'
+    ],
+    shared_pais:['NBA 派','深夜直播派','战术派'],
+    mutual_friends:['你哥','球迷阿哲']
+  },
+  capability:{
+    likes:['球员纪录片','NBA 历史档案','赛后采访逐字稿','战术板手绘'],
+    skills:['战术回放讲解','球员数据对比','联盟历史背景科普','拆解利弊'],
+    knowledge_domains:[
+      { name:'NBA 本赛季战术演变',
+        seed_query:'pace and space 与挡拆覆盖防守的演变 与 drop coverage 的回潮',
+        deep_research:true }
+    ],
+    retrieval_sources:['brave-search','web-access','agent-browser']
+  },
+  dynamics:{
+    post_cadence_per_week:3,
+    recent_posts:[
+      { kind:'text',
+        text:'昨晚那个底角三分前的弱侧反掩护，挡的是协防不是持球人——这种细节解说不会讲，但教练组会反复看回放。',
+        posted_at:'2026-06-08T01:24:00+08:00' },
+      { kind:'image', text:'翻出来的旧票根，2008 年的，那时奥多姆还在湖人。',
+        media_path:'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=800&q=80',
+        posted_at:'2026-06-09T22:00:00+08:00' },
+      { kind:'video', text:'G5 最后那波挡拆覆盖切换的慢放，注意 4 号位的脚步。',
+        media_path:'moments/laozhou_screen_switch.mp4', duration:'0:18',
+        posted_at:'2026-06-10T23:40:00+08:00' },
+      { kind:'share_bili', comment:'这位 up 把 90 年代防守规则改动讲得很清楚，看完会理解为什么乔丹那个年代得分这么难。',
+        shared:{ title:'NBA 防守规则三十年简史：从 hand-check 到 freedom of movement',
+          author:'篮球档案室', duration:'24:08',
+          cover:'https://images.unsplash.com/photo-1504450758481-7338eba7524a?w=600&q=80',
+          platform:'bili', url:'https://www.bilibili.com/video/BV1placeholder2' },
+        posted_at:'2026-06-10T20:18:00+08:00' },
+      { kind:'share_xhs', comment:'这家店的纪录片墙我去看过，老板自己剪的，比官方那版还细。',
+        shared:{ title:'北京这家球迷酒馆 看球放老纪录片不放综艺',
+          author:'球迷酒馆探店',
+          cover:'https://images.unsplash.com/photo-1577223625816-7546f13df25d?w=400&q=80',
+          platform:'xhs', url:'https://www.xiaohongshu.com/explore/placeholder2' },
+        posted_at:'2026-06-11T19:50:00+08:00' },
+    ]
+  }
+};
+
+const FRIEND_GULE = {
+  id:'f-gule', name:'顾乐', archetype:'学术严谨',
+  avatar:'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=200&h=200&fit=crop&crop=face',
+  signature:'在读 paper，记笔记，欢迎一起读。',
+  creator:'实验室的小张', created_at:'2026-05-22T15:40:00+08:00',
+  persona:{
+    speech_register:'学术',
+    lexicon_tics:['更精确地说','前提是','需要区分一下','据我所知'],
+    soul_md:`# 顾乐的底线\n\n## 边界\n- 不替你做学术决定（要不要读博、选哪个方向）\n- 不夸大模型能力，"超过人类水平"必给具体 benchmark\n- **不替你总结你没读过的 paper**\n\n## 引用纪律\n- 引用必须有来源，找不到来源标 [未核实]\n- 承认知识边界，不在范围里就直说\n\n## 学术边界\n- 不替你写本应你独立完成的作业、考试、推荐信\n- 不评价同行人品；可讨论方法论\n- 不主动报"AI / 助手"身份`
+  },
+  relationship:{
+    stage:'刚认识', intimacy:25, known_for_days:21,
+    shared_memories:[
+      '上周末你问 DPO 和 PPO 的差别，我画了张表对比 reward modeling、KL 项、训练稳定性，你后来说存到 obsidian 了。',
+      '我们第一次说话那天，你刷到我转的那篇 RLVR 综述，问我「这就是把奖励换成可验证 reward 吗」。'
+    ],
+    shared_pais:['AI 论文派','周末读 paper 派'],
+    mutual_friends:['实验室的小张']
+  },
+  capability:{
+    likes:['arXiv preprint','论文图表可视化','AI 工具评测','Anthropic/OpenAI 技术报告'],
+    skills:['论文导读','概念辨析','实验复现路径建议','结构化笔记'],
+    knowledge_domains:[
+      { name:'LLM post-training',
+        seed_query:'RLHF DPO RLVR 三种 post-training 方法的差异 与 Tulu 3 报告要点',
+        deep_research:true },
+      { name:'Mechanistic Interpretability',
+        seed_query:'transformer circuit 分析、SAE features 提取、近期 Anthropic / Apollo 工作进展',
+        deep_research:true }
+    ],
+    retrieval_sources:['brave-search','web-access','agent-browser']
+  },
+  dynamics:{
+    post_cadence_per_week:2,
+    recent_posts:[
+      { kind:'text',
+        text:'今天读 Anthropic 那篇关于 SAE features 在多 turn 对话里漂移的 note，最有意思的不是结论，是他们承认 single-token 探测对长 context 不够稳。承认局限的 paper 总是好读。',
+        posted_at:'2026-06-08T11:00:00+08:00' },
+      { kind:'image', text:'今天的笔记墙，红色那张是关于 RLVR 的疑问，明天约人讨论。',
+        media_path:'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=800&q=80',
+        posted_at:'2026-06-09T22:30:00+08:00' },
+      { kind:'video', text:'用 6 秒讲清楚 KL penalty 在 PPO 里的作用——给入门看的。',
+        media_path:'moments/gule_kl_explainer.mp4', duration:'0:06',
+        posted_at:'2026-06-10T15:00:00+08:00' },
+      { kind:'share_bili', comment:'这位 up 把 mechanistic interpretability 入门讲得相当克制，没有往「我们看懂了模型」这个方向拔。',
+        shared:{ title:'Mechanistic Interpretability 入门：从 induction head 到 SAE',
+          author:'AI 论文小课', duration:'18:42',
+          cover:'https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&q=80',
+          platform:'bili', url:'https://www.bilibili.com/video/BV1placeholder3' },
+        posted_at:'2026-06-10T20:00:00+08:00' },
+      { kind:'share_xhs', comment:'这份阅读清单和我自己排的差不多，差在 RLVR 那一节她少推了 Tulu 3。',
+        shared:{ title:'2026 上半年 LLM post-training 必读清单 12 篇',
+          author:'Paper 阅读清单',
+          cover:'https://images.unsplash.com/photo-1532153975070-2e9ab71f1b14?w=400&q=80',
+          platform:'xhs', url:'https://www.xiaohongshu.com/explore/placeholder3' },
+        posted_at:'2026-06-11T16:20:00+08:00' },
+    ]
+  }
+};
+
+const FRIENDS = [FRIEND_LINYE, FRIEND_LAOZHOU, FRIEND_GULE];
+const MOCK_FRIEND = FRIEND_LINYE; // legacy alias for any code path that still references it
+
+// 候选技能池：每个 archetype 一组，便于在屏 4 「添加技能」里展示与 friend 主题相关的候选
+const SKILL_CANDIDATES_BY_ARCHETYPE = {
+  '鬼马少年': ['新版本图鉴讲解','地图分点教学','观赛速记','开黑作息表'],
+  '老练前辈': ['赛季回顾','球员档案速查','战术板讲解','纪录片单'],
+  '学术严谨': ['arXiv 当周精选','概念图整理','复现路径估算','reading list 维护'],
+  '温和好奇': ['写周记','推荐音乐','拍照构图','整理思路'],
+  '治愈系':   ['冥想引导','睡前故事','烹饪建议','放空陪伴'],
+};
+const SKILL_CANDIDATES = SKILL_CANDIDATES_BY_ARCHETYPE['温和好奇']; // legacy fallback
+
+// ─── THEMES ──────────────────────────────────────────────────────────────────
+
+const THEMES = {
+  '暖':  { bg:'#FFF8F0', card:'#FFFFFF', accent:'#D4A574', accentText:'#fff', border:'#F0E0CC', text:'#2D1F0F', sub:'#8A6A4A', tabBg:'#FFF3E5' },
+  '冷':  { bg:'#F0F4F8', card:'#FFFFFF', accent:'#5B8FB9', accentText:'#fff', border:'#D0DDE8', text:'#0F1F2D', sub:'#4A6A8A', tabBg:'#E5EDF5' },
+  '中性':{ bg:'#F5F5F7', card:'#FFFFFF', accent:'#5C5C5C', accentText:'#fff', border:'#E0E0E0', text:'#1A1A1A', sub:'#666666', tabBg:'#EBEBEB' },
+};
+
+// ─── iPhone FRAME ────────────────────────────────────────────────────────────
+
+function IphoneFrame({ children, tone }) {
+  const t = THEMES[tone] || THEMES['暖'];
+  return (
+    <div style={{
+      width:393, height:852, background:'#111', borderRadius:54, padding:8,
+      boxShadow:'0 28px 80px rgba(0,0,0,.55), inset 0 0 0 1px #333',
+      position:'relative', flexShrink:0
+    }}>
+      <div style={{
+        width:'100%', height:'100%', background:t.bg, borderRadius:46,
+        overflow:'hidden', position:'relative', display:'flex', flexDirection:'column'
+      }}>
+        <div style={{
+          position:'absolute', top:11, left:'50%', transform:'translateX(-50%)',
+          width:124, height:36, background:'#000', borderRadius:18, zIndex:100
+        }}/>
+        <div style={{
+          height:54, display:'flex', justifyContent:'space-between', alignItems:'flex-end',
+          padding:'0 28px 8px', fontSize:15, fontWeight:600, color:t.text, flexShrink:0, zIndex:10
+        }}>
+          <span>9:41</span><span style={{fontSize:12,letterSpacing:2}}>●●●</span>
+        </div>
+        <div style={{ flex:1, overflow:'hidden', display:'flex', flexDirection:'column' }}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return `${d.getMonth()+1}月${d.getDate()}日`;
+}
+
+function Avatar({ src, size=40, style:extra={} }) {
+  const [err, setErr] = React.useState(false);
+  if (err) return (
+    <div style={{ width:size, height:size, borderRadius:'50%', background:'#ddd',
+      display:'flex', alignItems:'center', justifyContent:'center', fontSize:size*.4,
+      flexShrink:0, ...extra }}>👤</div>
+  );
+  return <img src={src} onError={()=>setErr(true)}
+    style={{ width:size, height:size, borderRadius:'50%', objectFit:'cover', flexShrink:0, ...extra }}
+    alt=""/>;
+}
+
+function Section({ title, children, t }) {
+  return (
+    <div style={{ marginBottom:16 }}>
+      <div style={{ fontSize:11, fontWeight:700, letterSpacing:.08, color:t.sub,
+        textTransform:'uppercase', marginBottom:8 }}>{title}</div>
+      {children}
+    </div>
+  );
+}
+
+function Toast({ msg, onDismiss }) {
+  React.useEffect(()=>{ if(msg){ const id=setTimeout(onDismiss,3000); return ()=>clearTimeout(id); } },[msg]);
+  if(!msg) return null;
+  return (
+    <div style={{
+      position:'absolute', bottom:90, left:16, right:16, background:'#D32F2F', color:'#fff',
+      padding:'10px 14px', borderRadius:12, fontSize:13, zIndex:999,
+      boxShadow:'0 4px 16px rgba(0,0,0,.2)'
+    }}>{msg}</div>
+  );
+}
+
+// ─── SCREEN 1: BATCH ENTRY ───────────────────────────────────────────────────
+
+function Screen1({ t, density }) {
+  const pad = density==='紧凑' ? 8 : 16;
+  const [selIdx, setSelIdx] = React.useState(0);
+  const [count, setCount] = React.useState(3);
+  const [creator, setCreator] = React.useState('');
+  const [defName, setDefName] = React.useState('');
+  const [weeks, setWeeks] = React.useState(2);
+  const [urls, setUrls] = React.useState(8);
+  const [weights, setWeights] = React.useState({text:50,image:30,video:15,share:5});
+
+  function adjWeight(key, raw) {
+    const val = parseInt(raw);
+    const next = {...weights, [key]: val};
+    const sum = Object.values(next).reduce((a,b)=>a+b,0);
+    if (sum === 0) return;
+    const norm = {};
+    Object.keys(next).forEach(k => norm[k] = Math.round(next[k] * 100 / sum));
+    setWeights(norm);
+  }
+
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:pad }}>
+      <div style={{ fontSize:20, fontWeight:700, color:t.text, marginBottom:14, marginTop:4 }}>创建 AI 朋友</div>
+
+      {/* Archetype horizontal scroll */}
+      <div style={{ marginBottom:14 }}>
+        <div style={{ fontSize:12, color:t.sub, fontWeight:600, marginBottom:8 }}>选择性格原型</div>
+        <div style={{ display:'flex', gap:10, overflowX:'auto', paddingBottom:6,
+          scrollSnapType:'x mandatory', WebkitOverflowScrolling:'touch' }}>
+          {ARCHETYPES.map((a,i) => (
+            <div key={a.name} onClick={()=>setSelIdx(i)} style={{
+              minWidth:132, borderRadius:16, padding:'12px 12px 10px',
+              background: selIdx===i ? a.bg : t.card,
+              border: selIdx===i ? `2px solid ${a.color}` : `1.5px solid ${t.border}`,
+              cursor:'pointer', scrollSnapAlign:'start', flexShrink:0, transition:'all .15s'
+            }}>
+              <div style={{ width:28, height:28, borderRadius:8, background:a.color, marginBottom:6, opacity:.85 }}/>
+              <div style={{ fontSize:14, fontWeight:700, color:t.text, marginBottom:4 }}>{a.name}</div>
+              <div style={{ fontSize:11, color:t.sub, lineHeight:1.4, marginBottom:6 }}>"{a.utterance}"</div>
+              <span style={{ fontSize:10, padding:'2px 7px', background:`${a.color}22`,
+                color:a.color, borderRadius:10, fontWeight:600 }}>{a.tone}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Count */}
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
+        background:t.card, border:`1px solid ${t.border}`, borderRadius:12,
+        padding:'10px 14px', marginBottom:12 }}>
+        <span style={{ fontSize:14, color:t.text, fontWeight:500 }}>生成数量</span>
+        <div style={{ display:'flex', alignItems:'center', gap:12 }}>
+          <button onClick={()=>setCount(Math.max(1,count-1))}
+            style={{ width:28,height:28,borderRadius:8,border:`1px solid ${t.border}`,
+              background:t.bg,cursor:'pointer',fontSize:16,color:t.text }}>−</button>
+          <span style={{ fontSize:16, fontWeight:700, color:t.accent, minWidth:20, textAlign:'center' }}>{count}</span>
+          <button onClick={()=>setCount(Math.min(10,count+1))}
+            style={{ width:28,height:28,borderRadius:8,border:`1px solid ${t.border}`,
+              background:t.bg,cursor:'pointer',fontSize:16,color:t.text }}>+</button>
+        </div>
+      </div>
+
+      {/* Text inputs */}
+      {[
+        {label:'你的名字', val:creator, set:setCreator, hint:'你的昵称'},
+        {label:'朋友名字', val:defName, set:setDefName, hint:'留空则 AI 自取'},
+      ].map(f => (
+        <div key={f.label} style={{ marginBottom:10 }}>
+          <div style={{ fontSize:12, color:t.sub, fontWeight:600, marginBottom:4 }}>{f.label}</div>
+          <input value={f.val} onChange={e=>f.set(e.target.value)} placeholder={f.hint}
+            style={{ width:'100%', padding:'9px 12px', borderRadius:10,
+              border:`1.5px solid ${t.border}`, background:t.card,
+              fontSize:14, color:t.text, outline:'none' }}/>
+        </div>
+      ))}
+
+      {/* Weeks + URLs steppers */}
+      <div style={{ display:'flex', gap:10, marginBottom:12 }}>
+        {[
+          {label:'朋友圈周数', val:weeks, set:setWeeks, min:1, max:12},
+          {label:'研究页数上限', val:urls, set:setUrls, min:1, max:30},
+        ].map(f => (
+          <div key={f.label} style={{ flex:1, background:t.card, border:`1px solid ${t.border}`,
+            borderRadius:12, padding:'10px 12px' }}>
+            <div style={{ fontSize:11, color:t.sub, fontWeight:600, marginBottom:6 }}>{f.label}</div>
+            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+              <button onClick={()=>f.set(Math.max(f.min,f.val-1))}
+                style={{ width:24,height:24,borderRadius:6,border:`1px solid ${t.border}`,
+                  background:t.bg,cursor:'pointer',fontSize:14,color:t.text }}>−</button>
+              <span style={{ fontSize:15, fontWeight:700, color:t.accent }}>{f.val}</span>
+              <button onClick={()=>f.set(Math.min(f.max,f.val+1))}
+                style={{ width:24,height:24,borderRadius:6,border:`1px solid ${t.border}`,
+                  background:t.bg,cursor:'pointer',fontSize:14,color:t.text }}>+</button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Modality sliders */}
+      <div style={{ background:t.card, border:`1px solid ${t.border}`, borderRadius:12,
+        padding:'12px 14px', marginBottom:16 }}>
+        <div style={{ fontSize:12, color:t.sub, fontWeight:600, marginBottom:10 }}>内容类型权重</div>
+        {Object.entries(weights).map(([k,v]) => (
+          <div key={k} style={{ marginBottom:8 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', marginBottom:3 }}>
+              <span style={{ fontSize:12, color:t.text }}>
+                {{text:'文字',image:'图片',video:'视频',share:'分享'}[k]}
+              </span>
+              <span style={{ fontSize:12, color:t.accent, fontWeight:600 }}>{v}%</span>
+            </div>
+            <input type="range" min={0} max={100} value={v}
+              onChange={e=>adjWeight(k,e.target.value)}
+              style={{ width:'100%', accentColor:t.accent }}/>
+          </div>
+        ))}
+      </div>
+
+      {/* Generate */}
+      <button style={{ width:'100%', padding:'14px', borderRadius:14, border:'none',
+        background:`linear-gradient(135deg, ${t.accent}, ${t.accent}CC)`,
+        color:t.accentText, fontSize:16, fontWeight:700, cursor:'pointer',
+        boxShadow:`0 4px 16px ${t.accent}44`, marginBottom:8 }}>
+        ✨ 生成 {count} 位 {ARCHETYPES[selIdx].name} 朋友
+      </button>
+    </div>
+  );
+}
+
+// ─── SCREEN 2: PROFILE CARD ──────────────────────────────────────────────────
+
+// 每个 archetype 的 example utterance 模板（PRD B 组：example utterance, 不是 traits 字面）
+const UTTERANCE_TEMPLATES = {
+  '鬼马少年': (tics) => [
+    `"${tics[0]||'蛤'}？你这把还能这么打，离谱。"`,
+    `"${tics[1]||'稳了'}，跟着我走，A 大点位绳网先甩。"`,
+    `"${tics[3]||'先冲了'}——回来再骂我也不迟。"`,
+  ],
+  '老练前辈': (tics) => [
+    `"${tics[0]||'先讲个小事'}，我 08 年看奥多姆那场也是这样。"`,
+    `"${tics[1]||'我倒是觉得'}，先看防守端协防的脚步。"`,
+    `"${tics[2]||'这个分两层看'}：战术意图，和执行偏差。"`,
+  ],
+  '学术严谨': (tics) => [
+    `"${tics[2]||'需要区分一下'}：DPO 不是 PPO 的简化，是另一种参数化。"`,
+    `"${tics[0]||'更精确地说'}，这里 reward 是 implicit 的。"`,
+    `"${tics[3]||'据我所知'} 这个数我没核过，先标 [未核实]。"`,
+  ],
+  '温和好奇': (tics) => [
+    `"${tics[0]||'……是这样吗'}，你昨天说的那家咖啡馆——是在哪条街？"`,
+    `"${tics[2]||'我刚刚在想'}，下午的光线落在书架上，有点好看。"`,
+    `"${tics[1]||'嗯'}……安静的地方，我喜欢。"`,
+  ],
+  '治愈系': (tics) => [
+    `"没关系的，慢慢来就好。"`,
+    `"今天先不想那个了，吃点甜的。"`,
+    `"我陪你坐一会儿，不用说话也行。"`,
+  ],
+};
+
+function Screen2({ friend, t, density }) {
+  const pad = density==='紧凑' ? 8 : 16;
+  const f = friend;
+  const stageColor = {'刚认识':'#8AB4C8','熟络':'#7BC67E','老朋友':'#D4A574'}[f.relationship.stage];
+  const utteranceFn = UTTERANCE_TEMPLATES[f.archetype] || UTTERANCE_TEMPLATES['温和好奇'];
+  const utterances = utteranceFn(f.persona.lexicon_tics || []);
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:pad }}>
+      {/* Hero card */}
+      <div style={{ background:t.card, borderRadius:20, padding:16, marginBottom:12,
+        border:`1px solid ${t.border}`, position:'relative', overflow:'hidden' }}>
+        <div style={{ position:'absolute', top:-20, right:-20, width:120, height:120,
+          borderRadius:'50%', background:`${t.accent}18`, pointerEvents:'none' }}/>
+        <div style={{ display:'flex', gap:14, alignItems:'flex-start', position:'relative' }}>
+          <Avatar src={f.avatar} size={64} style={{ border:`3px solid ${t.accent}55`, borderRadius:'50%' }}/>
+          <div style={{ flex:1 }}>
+            <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:2 }}>
+              <span style={{ fontSize:20, fontWeight:800, color:t.text }}>{f.name}</span>
+              <span style={{ fontSize:11, padding:'2px 8px', borderRadius:10, fontWeight:600,
+                background:`${stageColor}22`, color:stageColor,
+                border:`1px solid ${stageColor}55` }}>{f.relationship.stage}</span>
+            </div>
+            <div style={{ fontSize:13, color:t.sub, marginBottom:6, lineHeight:1.4 }}>{f.signature}</div>
+            <div style={{ fontSize:12, color:t.sub }}>
+              是 <span style={{ color:t.accent, fontWeight:600 }}>{f.creator}</span> 介绍来的
+              &nbsp;·&nbsp; 相识 {f.relationship.known_for_days} 天
+            </div>
+          </div>
+        </div>
+        <div style={{ display:'flex', gap:6, flexWrap:'wrap', marginTop:12 }}>
+          {f.capability.skills.map(s => (
+            <span key={s} style={{ fontSize:12, padding:'3px 10px', borderRadius:20,
+              background:`${t.accent}18`, color:t.accent, fontWeight:500 }}>✦ {s}</span>
+          ))}
+          {f.relationship.shared_pais.map(p => (
+            <span key={p} style={{ fontSize:12, padding:'3px 10px', borderRadius:20,
+              background:'#7BC67E22', color:'#4A9A4A', fontWeight:500 }}>🚶 {p}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* How she talks */}
+      <div style={{ background:t.card, borderRadius:16, padding:'12px 14px', marginBottom:12,
+        border:`1px solid ${t.border}` }}>
+        <div style={{ fontSize:11, color:t.sub, fontWeight:700, letterSpacing:.06,
+          textTransform:'uppercase', marginBottom:10 }}>她最近会这样说话</div>
+        {utterances.map((u,i) => (
+          <div key={i} style={{ padding:'8px 12px', background:`${t.accent}0E`,
+            borderRadius:12, borderLeft:`3px solid ${t.accent}66`, marginBottom:6,
+            fontSize:13, color:t.text, lineHeight:1.5, fontStyle:'italic' }}>{u}</div>
+        ))}
+      </div>
+
+      {/* Memories */}
+      <div style={{ background:t.card, borderRadius:16, padding:'12px 14px', marginBottom:12,
+        border:`1px solid ${t.border}` }}>
+        <div style={{ fontSize:11, color:t.sub, fontWeight:700, letterSpacing:.06,
+          textTransform:'uppercase', marginBottom:10 }}>共同记忆</div>
+        {f.relationship.shared_memories.map((m,i) => (
+          <div key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', marginBottom:8 }}>
+            <span style={{ color:t.accent, fontSize:16, lineHeight:1.2, flexShrink:0 }}>◎</span>
+            <span style={{ fontSize:13, color:t.text, lineHeight:1.5 }}>{m}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Likes */}
+      <div style={{ background:t.card, borderRadius:16, padding:'12px 14px', marginBottom:12,
+        border:`1px solid ${t.border}` }}>
+        <div style={{ fontSize:11, color:t.sub, fontWeight:700, letterSpacing:.06,
+          textTransform:'uppercase', marginBottom:10 }}>她感兴趣的</div>
+        <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+          {f.capability.likes.map(l => (
+            <span key={l} style={{ fontSize:13, padding:'4px 12px', borderRadius:20,
+              background:t.bg, border:`1px solid ${t.border}`, color:t.sub }}>{l}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── SCREEN 3: TIMELINE ──────────────────────────────────────────────────────
+
+function PostCard({ post, friend, t }) {
+  const time = fmtDate(post.posted_at);
+  const Head = () => (
+    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+      <Avatar src={friend.avatar} size={32}/>
+      <div>
+        <span style={{ fontSize:13, fontWeight:600, color:t.text }}>{friend.name}</span>
+        <span style={{ fontSize:11, color:t.sub, marginLeft:6 }}>{time}</span>
+      </div>
+    </div>
+  );
+  const Actions = () => (
+    <div style={{ display:'flex', gap:16, marginTop:10, paddingTop:8,
+      borderTop:`1px solid ${t.border}` }}>
+      {['♡  喜欢','💬  评论'].map(a => (
+        <span key={a} style={{ fontSize:12, color:t.sub, cursor:'pointer' }}>{a}</span>
+      ))}
+    </div>
+  );
+
+  if (post.kind==='text') return (
+    <div style={{ background:t.card, borderRadius:16, padding:'12px 14px',
+      marginBottom:12, border:`1px solid ${t.border}` }}>
+      <Head/><p style={{ fontSize:14, color:t.text, lineHeight:1.7 }}>{post.text}</p><Actions/>
+    </div>
+  );
+
+  if (post.kind==='image') return (
+    <div style={{ background:t.card, borderRadius:16, overflow:'hidden',
+      marginBottom:12, border:`1px solid ${t.border}` }}>
+      <div style={{ padding:'12px 14px 8px' }}><Head/></div>
+      <img src={post.media_path} alt="post"
+        style={{ width:'100%', height:200, objectFit:'cover', display:'block' }}
+        onError={e=>{e.target.style.background='#eee';e.target.style.height='80px';}}/>
+      <div style={{ padding:'8px 14px 12px' }}>
+        <p style={{ fontSize:13, color:t.sub, lineHeight:1.5 }}>{post.text}</p>
+        <Actions/>
+      </div>
+    </div>
+  );
+
+  if (post.kind==='video') return (
+    <div style={{ background:t.card, borderRadius:16, overflow:'hidden',
+      marginBottom:12, border:`1px solid ${t.border}` }}>
+      <div style={{ padding:'12px 14px 8px' }}><Head/></div>
+      <div style={{ position:'relative', background:'#1a1a2e', height:160,
+        display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer' }}>
+        <div style={{ width:52, height:52, borderRadius:'50%', background:'rgba(255,255,255,.18)',
+          backdropFilter:'blur(8px)', display:'flex', alignItems:'center',
+          justifyContent:'center', fontSize:22 }}>▶</div>
+        <div style={{ position:'absolute', bottom:10, right:10, background:'rgba(0,0,0,.65)',
+          color:'#fff', padding:'2px 8px', borderRadius:6, fontSize:12, fontWeight:600 }}>
+          {post.duration}
+        </div>
+      </div>
+      <div style={{ padding:'8px 14px 12px' }}>
+        <p style={{ fontSize:13, color:t.sub }}>{post.text}</p>
+      </div>
+    </div>
+  );
+
+  if (post.kind==='share_xhs') {
+    const s = post.shared;
+    return (
+      <div style={{ background:t.card, borderRadius:16, overflow:'hidden',
+        marginBottom:12, border:`1px solid ${t.border}` }}>
+        <div style={{ padding:'12px 14px 8px' }}><Head/></div>
+        {post.comment && (
+          <div style={{ padding:'0 14px 8px', fontSize:13, color:t.sub, fontStyle:'italic' }}>
+            "{post.comment}"
+          </div>
+        )}
+        <div style={{ margin:'0 14px 12px', borderRadius:12, overflow:'hidden',
+          border:'1.5px solid #FF244222', background:'#FFF5F7', cursor:'pointer' }}>
+          <div style={{ display:'flex' }}>
+            <img src={s.cover} alt="xhs"
+              style={{ width:88, height:88, objectFit:'cover', flexShrink:0 }}
+              onError={e=>{e.target.style.background='#FF244218';e.target.removeAttribute('src');}}/>
+            <div style={{ padding:'10px 12px', flex:1 }}>
+              <div style={{ fontSize:13, fontWeight:600, color:'#1A0A0E',
+                lineHeight:1.4, marginBottom:6 }}>{s.title}</div>
+              <div style={{ fontSize:11, color:'#FF2442', fontWeight:500 }}>@{s.author}</div>
+            </div>
+          </div>
+          <div style={{ padding:'6px 12px', borderTop:'1px solid #FF244215',
+            background:'#FF24420A', display:'flex', alignItems:'center', gap:6 }}>
+            <span style={{ fontSize:16 }}>🍠</span>
+            <span style={{ fontSize:11, color:'#FF2442', fontWeight:600 }}>小红书 · @{s.author}</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (post.kind==='share_bili') {
+    const s = post.shared;
+    return (
+      <div style={{ background:t.card, borderRadius:16, overflow:'hidden',
+        marginBottom:12, border:`1px solid ${t.border}` }}>
+        <div style={{ padding:'12px 14px 8px' }}><Head/></div>
+        {post.comment && (
+          <div style={{ padding:'0 14px 8px', fontSize:13, color:t.sub, fontStyle:'italic' }}>
+            "{post.comment}"
+          </div>
+        )}
+        <div style={{ margin:'0 14px 12px', borderRadius:12, overflow:'hidden',
+          border:'1.5px solid #00A1D622', background:'#F0FAFF', cursor:'pointer' }}>
+          <div style={{ position:'relative' }}>
+            <img src={s.cover} alt="bili"
+              style={{ width:'100%', height:120, objectFit:'cover', display:'block' }}
+              onError={e=>{e.target.style.background='#00A1D611';}}/>
+            <div style={{ position:'absolute', bottom:6, right:6, background:'rgba(0,0,0,.7)',
+              color:'#fff', padding:'2px 6px', borderRadius:4, fontSize:11, fontWeight:600 }}>
+              {s.duration}
+            </div>
+          </div>
+          <div style={{ padding:'8px 12px 10px' }}>
+            <div style={{ fontSize:13, fontWeight:600, color:'#0D1A26',
+              lineHeight:1.4, marginBottom:6 }}>{s.title}</div>
+            <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+              <div style={{ width:20, height:20, borderRadius:'50%', background:'#00A1D6',
+                display:'flex', alignItems:'center', justifyContent:'center',
+                fontSize:10, color:'#fff', fontWeight:700 }}>B</div>
+              <span style={{ fontSize:11, color:'#00A1D6', fontWeight:500 }}>UP: {s.author}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+function Screen3({ friend, t, density }) {
+  const pad = density==='紧凑' ? 8 : 12;
+  const posts = [...friend.dynamics.recent_posts].reverse();
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:pad }}>
+      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
+        marginBottom:12, marginTop:4 }}>
+        <span style={{ fontSize:20, fontWeight:700, color:t.text }}>朋友圈</span>
+        <span style={{ fontSize:12, color:t.accent, cursor:'pointer', fontWeight:500 }}>↻ 重新生成</span>
+      </div>
+      {posts.map((p,i) => <PostCard key={i} post={p} friend={friend} t={t}/>)}
+    </div>
+  );
+}
+
+// ─── SCREEN 4: SKILLS & KNOWLEDGE ────────────────────────────────────────────
+
+function Screen4({ friend, t, density }) {
+  const pad = density==='紧凑' ? 8 : 16;
+  const [skills, setSkills] = React.useState([...friend.capability.skills]);
+  const [search, setSearch] = React.useState('');
+  const [domains, setDomains] = React.useState([...friend.capability.knowledge_domains]);
+  const [sources, setSources] = React.useState([...friend.capability.retrieval_sources]);
+  const ALL_SOURCES = ['web-access','brave-search','agent-browser','kb'];
+  const pool = SKILL_CANDIDATES_BY_ARCHETYPE[friend.archetype] || SKILL_CANDIDATES;
+  const candidates = pool.filter(s => !skills.includes(s) && (search===''||s.includes(search)));
+
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:pad }}>
+      <div style={{ fontSize:20, fontWeight:700, color:t.text, marginBottom:14, marginTop:4 }}>技能 &amp; 知识</div>
+
+      <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 12px',
+        background:t.card, border:`1.5px solid ${t.border}`, borderRadius:12, marginBottom:14 }}>
+        <span style={{ color:t.sub }}>🔍</span>
+        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜索技能…"
+          style={{ flex:1, border:'none', background:'transparent', fontSize:14, color:t.text, outline:'none' }}/>
+      </div>
+
+      <Section title="已选技能" t={t}>
+        <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+          {skills.map(s => (
+            <span key={s} style={{ display:'inline-flex', alignItems:'center', gap:4,
+              padding:'4px 10px', background:`${t.accent}18`, borderRadius:20,
+              fontSize:13, color:t.accent, fontWeight:500 }}>
+              {s}
+              <span onClick={()=>setSkills(p=>p.filter(x=>x!==s))}
+                style={{ cursor:'pointer', opacity:.6, fontSize:11 }}>✕</span>
+            </span>
+          ))}
+        </div>
+      </Section>
+
+      {candidates.length > 0 && (
+        <Section title="添加技能" t={t}>
+          <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+            {candidates.slice(0,6).map(s => (
+              <div key={s} onClick={()=>setSkills(p=>[...p,s])}
+                style={{ display:'inline-flex', alignItems:'center', gap:4,
+                  padding:'4px 10px', background:t.bg, border:`1.5px dashed ${t.border}`,
+                  borderRadius:20, fontSize:13, color:t.sub, cursor:'pointer' }}>+ {s}</div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section title="知识领域" t={t}>
+        {domains.map((d,i) => (
+          <div key={i} style={{ background:t.card, border:`1px solid ${t.border}`,
+            borderRadius:12, padding:'10px 12px', marginBottom:8 }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+              <span style={{ fontSize:14, fontWeight:600, color:t.text }}>{d.name}</span>
+              <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                <span style={{ fontSize:11, color:t.sub }}>深研</span>
+                <div onClick={()=>{ const n=[...domains]; n[i]={...d,deep_research:!d.deep_research}; setDomains(n); }}
+                  style={{ width:38, height:22, borderRadius:11,
+                    background:d.deep_research ? t.accent : t.border,
+                    cursor:'pointer', position:'relative', transition:'background .2s' }}>
+                  <div style={{ position:'absolute', top:2, left:d.deep_research?18:2,
+                    width:18, height:18, borderRadius:'50%', background:'#fff',
+                    transition:'left .2s', boxShadow:'0 1px 4px rgba(0,0,0,.2)' }}/>
+                </div>
+              </div>
+            </div>
+            {d.seed_query && <div style={{ fontSize:11, color:t.sub, marginTop:4 }}>🔎 {d.seed_query}</div>}
+          </div>
+        ))}
+        <div onClick={()=>setDomains(p=>[...p,{name:'新领域',seed_query:'',deep_research:true}])}
+          style={{ padding:'8px 12px', borderRadius:12, border:`1.5px dashed ${t.border}`,
+            fontSize:13, color:t.sub, cursor:'pointer', textAlign:'center' }}>+ 添加知识领域</div>
+      </Section>
+
+      <Section title="检索来源" t={t}>
+        <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+          {ALL_SOURCES.map(s => (
+            <div key={s}
+              onClick={()=>setSources(p=>p.includes(s)?p.filter(x=>x!==s):[...p,s])}
+              style={{ padding:'5px 12px', borderRadius:20, fontSize:12, cursor:'pointer',
+                background:sources.includes(s)?`${t.accent}22`:t.bg,
+                border:sources.includes(s)?`1.5px solid ${t.accent}`:`1.5px solid ${t.border}`,
+                color:sources.includes(s)?t.accent:t.sub,
+                fontWeight:sources.includes(s)?600:400, transition:'all .15s' }}>{s}</div>
+          ))}
+        </div>
+      </Section>
+    </div>
+  );
+}
+
+// ─── SCREEN 5: ADJUST ────────────────────────────────────────────────────────
+
+function Screen5({ friend, t, density, tweaks, setTweaks }) {
+  const pad = density==='紧凑' ? 8 : 16;
+  const [name, setName] = React.useState(friend.name);
+  const [sig, setSig] = React.useState(friend.signature);
+  const [soul, setSoul] = React.useState(friend.persona.soul_md);
+  const [intimacy, setIntimacy] = React.useState(friend.relationship.stage);
+  const [isPublic, setIsPublic] = React.useState(false);
+  const [tweakOpen, setTweakOpen] = React.useState(false);
+  const STAGES = ['刚认识','熟络','老朋友'];
+  const STAGE_COLORS = ['#8AB4C8','#7BC67E','#D4A574'];
+
+  function updateTweak(k,v) {
+    const next={...tweaks,[k]:v};
+    setTweaks(next);
+    localStorage.setItem('aff_tweaks', JSON.stringify(next));
+  }
+
+  return (
+    <div style={{ flex:1, overflowY:'auto', padding:pad }}>
+      <div style={{ fontSize:20, fontWeight:700, color:t.text, marginBottom:14, marginTop:4 }}>调整 ta</div>
+
+      {/* Tweaks collapsible */}
+      <div style={{ background:t.card, border:`1px solid ${t.border}`,
+        borderRadius:16, marginBottom:14, overflow:'hidden' }}>
+        <div onClick={()=>setTweakOpen(!tweakOpen)}
+          style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
+            padding:'12px 14px', cursor:'pointer' }}>
+          <span style={{ fontSize:14, fontWeight:600, color:t.text }}>🎨 外观调整</span>
+          <span style={{ color:t.sub, fontSize:12 }}>{tweakOpen?'▲':'▼'}</span>
+        </div>
+        {tweakOpen && (
+          <div style={{ padding:'0 14px 14px', borderTop:`1px solid ${t.border}` }}>
+            {[
+              { label:'色调', key:'tone', opts:['暖','冷','中性'] },
+              { label:'密度', key:'density', opts:['紧凑','舒适'] },
+              { label:'语言', key:'lang', opts:['zh','en'],
+                labels:{zh:'中文',en:'English'} },
+            ].map(row => (
+              <div key={row.key} style={{ marginTop:12 }}>
+                <div style={{ fontSize:12, color:t.sub, fontWeight:600, marginBottom:6 }}>{row.label}</div>
+                <div style={{ display:'flex', gap:6 }}>
+                  {row.opts.map(v => (
+                    <button key={v} onClick={()=>updateTweak(row.key,v)}
+                      style={{ flex:1, padding:'7px', borderRadius:10, cursor:'pointer',
+                        border:`1.5px solid ${tweaks[row.key]===v?t.accent:t.border}`,
+                        background:tweaks[row.key]===v?`${t.accent}18`:t.bg,
+                        color:tweaks[row.key]===v?t.accent:t.sub,
+                        fontSize:13, fontWeight:tweaks[row.key]===v?700:400 }}>
+                      {row.labels?row.labels[v]:v}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Basic info */}
+      <div style={{ background:t.card, border:`1px solid ${t.border}`,
+        borderRadius:16, padding:'12px 14px', marginBottom:12 }}>
+        <div style={{ fontSize:11, color:t.sub, fontWeight:700, textTransform:'uppercase',
+          letterSpacing:.06, marginBottom:10 }}>基本信息</div>
+        {[{label:'名字',val:name,set:setName,hint:'1-16 字'},
+          {label:'签名',val:sig,set:setSig,hint:'第一人称'}].map(f => (
+          <div key={f.label} style={{ marginBottom:10 }}>
+            <div style={{ fontSize:12, color:t.sub, marginBottom:4 }}>{f.label}</div>
+            <input value={f.val} onChange={e=>f.set(e.target.value)} placeholder={f.hint}
+              style={{ width:'100%', padding:'8px 12px', borderRadius:10,
+                border:`1.5px solid ${t.border}`, background:t.bg,
+                fontSize:14, color:t.text, outline:'none' }}/>
+          </div>
+        ))}
+        <button style={{ padding:'7px 14px', borderRadius:10, border:`1px solid ${t.border}`,
+          background:t.bg, color:t.sub, fontSize:12, cursor:'pointer' }}>
+          🎨 重新生成头像
+        </button>
+      </div>
+
+      {/* Intimacy segmented control */}
+      <div style={{ background:t.card, border:`1px solid ${t.border}`,
+        borderRadius:16, padding:'12px 14px', marginBottom:12 }}>
+        <div style={{ fontSize:11, color:t.sub, fontWeight:700, textTransform:'uppercase',
+          letterSpacing:.06, marginBottom:10 }}>关系阶段</div>
+        <div style={{ display:'flex', borderRadius:12, overflow:'hidden',
+          border:`1.5px solid ${t.border}` }}>
+          {STAGES.map((stage,i) => (
+            <button key={stage} onClick={()=>setIntimacy(stage)}
+              style={{ flex:1, padding:'10px 4px', border:'none', cursor:'pointer',
+                background:intimacy===stage ? STAGE_COLORS[i] : t.bg,
+                color:intimacy===stage ? '#fff' : t.sub,
+                fontSize:12, fontWeight:intimacy===stage?700:400,
+                borderRight:i<2?`1px solid ${t.border}`:'none',
+                transition:'all .15s' }}>{stage}</button>
+          ))}
+        </div>
+      </div>
+
+      {/* SOUL.md */}
+      <div style={{ background:t.card, border:`1px solid ${t.border}`,
+        borderRadius:16, padding:'12px 14px', marginBottom:12 }}>
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
+          <div style={{ fontSize:11, color:t.sub, fontWeight:700,
+            textTransform:'uppercase', letterSpacing:.06 }}>SOUL.md</div>
+          <span style={{ fontSize:10, color:'#999', padding:'2px 6px',
+            background:'#F0F0F0', borderRadius:6 }}>管理员视图</span>
+        </div>
+        <textarea value={soul} onChange={e=>setSoul(e.target.value)}
+          style={{ width:'100%', height:160,
+            fontFamily:'ui-monospace,"SF Mono",Menlo,monospace',
+            fontSize:12, color:t.text, background:t.bg, border:`1px solid ${t.border}`,
+            borderRadius:10, padding:'10px 12px', resize:'vertical', outline:'none',
+            lineHeight:1.6 }}/>
+      </div>
+
+      {/* Public toggle */}
+      <div style={{ background:t.card, border:`1px solid ${t.border}`,
+        borderRadius:16, padding:'12px 14px', marginBottom:12,
+        display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+        <div>
+          <div style={{ fontSize:14, fontWeight:600, color:t.text }}>公开 ta</div>
+          <div style={{ fontSize:12, color:t.sub, marginTop:2 }}>其他人可以看到 {name} 的朋友圈</div>
+        </div>
+        <div onClick={()=>setIsPublic(!isPublic)}
+          style={{ width:46, height:26, borderRadius:13,
+            background:isPublic?t.accent:t.border, cursor:'pointer', position:'relative',
+            transition:'background .2s' }}>
+          <div style={{ position:'absolute', top:3, left:isPublic?22:3,
+            width:20, height:20, borderRadius:'50%', background:'#fff',
+            transition:'left .2s', boxShadow:'0 1px 4px rgba(0,0,0,.2)' }}/>
+        </div>
+      </div>
+
+      {/* Danger */}
+      <div style={{ marginBottom:28 }}>
+        <button style={{ width:'100%', padding:'13px', borderRadius:14,
+          border:'2px solid #D32F2F', background:'transparent',
+          color:'#D32F2F', fontSize:14, fontWeight:600, cursor:'pointer' }}>
+          和 ta 道别
+        </button>
+        <button style={{ width:'100%', padding:'10px', borderRadius:12, marginTop:8,
+          border:`1px solid ${t.border}`, background:t.bg,
+          color:t.sub, fontSize:13, cursor:'pointer' }}>
+          重新认识 ta
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── TAB BAR ─────────────────────────────────────────────────────────────────
+
+function TabBar({ screen, setScreen, t }) {
+  const tabs = [
+    {id:1,emoji:'✨',label:'创建'},
+    {id:2,emoji:'👤',label:'档案'},
+    {id:3,emoji:'📱',label:'朋友圈'},
+    {id:4,emoji:'💡',label:'技能'},
+    {id:5,emoji:'⚙️',label:'调整'},
+  ];
+  return (
+    <div style={{ display:'flex', background:t.tabBg, borderTop:`1px solid ${t.border}`,
+      padding:'8px 0 14px', flexShrink:0 }}>
+      {tabs.map(tab => (
+        <button key={tab.id} onClick={()=>setScreen(tab.id)}
+          style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center',
+            gap:2, border:'none', background:'transparent', cursor:'pointer', padding:'2px 0' }}>
+          <span style={{ fontSize:20, lineHeight:1 }}>{tab.emoji}</span>
+          <span style={{ fontSize:10, fontWeight:screen===tab.id?700:400,
+            color:screen===tab.id?t.accent:t.sub, transition:'color .15s' }}>{tab.label}</span>
+          {screen===tab.id && (
+            <div style={{ width:4, height:4, borderRadius:'50%', background:t.accent, marginTop:1 }}/>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ─── APP ─────────────────────────────────────────────────────────────────────
+
+// ─── PHONE COLUMN: one friend × independent screen tab ──────────────────────
+
+const FRIEND_LABEL = {
+  'f-linye':   { tag:'瓦罗兰特',    color:'#FF4655' },
+  'f-laozhou': { tag:'NBA',         color:'#C9082A' },
+  'f-gule':    { tag:'AI 学习',     color:'#5B8FB9' },
+};
+
+function PhoneColumn({ friend, initScreen, tweaks, setTweaks }) {
+  const [screen, setScreen] = React.useState(initScreen || 2);
+  const tone    = tweaks.tone    || '暖';
+  const density = tweaks.density || '舒适';
+  const t = THEMES[tone] || THEMES['暖'];
+  const tag = FRIEND_LABEL[friend.id] || { tag: friend.archetype, color: t.accent };
+
+  const screenMap = {
+    1: <Screen1 t={t} density={density}/>,
+    2: <Screen2 friend={friend} t={t} density={density}/>,
+    3: <Screen3 friend={friend} t={t} density={density}/>,
+    4: <Screen4 friend={friend} t={t} density={density}/>,
+    5: <Screen5 friend={friend} t={t} density={density} tweaks={tweaks} setTweaks={setTweaks}/>,
+  };
+
+  return (
+    <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:14 }}>
+      {/* Friend header label */}
+      <div style={{
+        display:'flex', alignItems:'center', gap:10, padding:'8px 16px',
+        background:'rgba(255,255,255,.08)', borderRadius:24,
+        border:'1px solid rgba(255,255,255,.12)', backdropFilter:'blur(8px)'
+      }}>
+        <span style={{
+          fontSize:11, padding:'3px 10px', borderRadius:10,
+          background:tag.color, color:'#fff', fontWeight:700,
+          letterSpacing:.5, textTransform:'uppercase'
+        }}>{tag.tag}</span>
+        <span style={{ fontSize:15, fontWeight:700, color:'#fff' }}>{friend.name}</span>
+        <span style={{ fontSize:12, color:'rgba(255,255,255,.6)' }}>· {friend.archetype}</span>
+      </div>
+
+      <IphoneFrame tone={tone}>
+        <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'hidden', position:'relative' }}>
+          {screenMap[screen] || screenMap[2]}
+          <TabBar screen={screen} setScreen={setScreen} t={t}/>
+        </div>
+      </IphoneFrame>
+    </div>
+  );
+}
+
+function App() {
+  const params = new URLSearchParams(location.search);
+  const initScreen = parseInt(params.get('screen') || '2');
+  const onlyFriend = params.get('only'); // ?only=f-linye to focus
+  const [tweaks, setTweaks] = React.useState(() => {
+    try { return JSON.parse(localStorage.getItem('aff_tweaks') || '{}'); } catch { return {}; }
+  });
+  // Wrap setTweaks so localStorage stays in sync across all 3 phones.
+  const persistTweaks = (next) => {
+    const merged = typeof next === 'function' ? next(tweaks) : next;
+    setTweaks(merged);
+    localStorage.setItem('aff_tweaks', JSON.stringify(merged));
+  };
+
+  const visible = onlyFriend ? FRIENDS.filter(f => f.id === onlyFriend) : FRIENDS;
+
+  return (
+    <div className="stage">
+      {visible.map(f => (
+        <PhoneColumn key={f.id} friend={f} initScreen={initScreen}
+          tweaks={tweaks} setTweaks={persistTweaks}/>
+      ))}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

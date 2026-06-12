@@ -1,0 +1,43 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Node (only if someone runs npm install at the repo root for tooling)
+node_modules/
+
+# Local secrets — never commit
+.env
+.env.local
+*.pem
+*.key
+
+# Pipeline output (per-user runtime artifacts; examples/ holds curated demos)
+out/
+**/staging/*.task.md
+**/staging/*.out.md
+!scripts/staging/README.md
+
+# Logs
+*.log
+logs/
+
+# Generated avatar binaries the user re-renders locally (mock fallback only)
+**/avatar.png.tmp
